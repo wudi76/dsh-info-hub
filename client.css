@@ -1,0 +1,201 @@
+/* 从 DSH 主题读取插件共用的颜色。 */
+.tech-brief {
+  --tb-accent: var(--dsw-alias-brand-primary, #2563eb);
+  --tb-surface: var(--dsw-alias-bg-layer-1);
+  --tb-card-fill: var(--dsw-alias-settings-card-fill, var(--tb-surface));
+  --tb-inset: var(--dsw-alias-bg-layer-2);
+  --tb-line: var(--dsw-alias-border-l1);
+  --tb-control-line: var(--dsw-alias-border-l2);
+  --tb-card-line: color-mix(in srgb, var(--dsw-alias-label-primary) 28%, var(--tb-card-fill));
+  --tb-button-line: color-mix(in srgb, var(--dsw-alias-label-primary) 45%, var(--tb-surface));
+  --tb-muted: var(--dsw-alias-label-secondary);
+  height: 100%; min-height: 0; overflow: auto; box-sizing: border-box;
+  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+  font-size: 13px; line-height: 1.55;
+}
+.tech-brief *, .tech-brief *::before { box-sizing: border-box; }
+.tech-brief .tb-shell { display: grid; gap: 16px; max-width: 960px; margin: 0 auto; padding: 0 clamp(12px, 3vw, 32px) 28px; }
+.tech-brief .tb-top { position: sticky; top: 0; z-index: 2; background: var(--dsw-alias-bg-base, var(--tb-surface)); }
+.tech-brief .tb-masthead { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 24px;
+  min-height: 54px; padding: 6px 0; border-bottom: 1px solid var(--tb-line); }
+.tech-brief .tb-brand { display: flex; flex: none; align-items: center; gap: 8px; }
+.tech-brief .tb-masthead h1 { font-size: 17px; font-weight: 650; white-space: nowrap; }
+.tech-brief .tb-mark { display: grid; place-items: center; width: 32px; height: 32px; flex: none;
+  background: color-mix(in srgb, var(--tb-accent) 13%, transparent); color: var(--dsw-alias-link, var(--tb-accent)); border-radius: 8px; }
+.tech-brief .tb-active, .tech-brief .tb-article-select { margin-inline-start: auto; }
+.tech-brief .tb-icon-label { display: inline-flex; align-items: center; gap: 5px; }
+.tech-brief .tb-icon-label svg { flex: none; }
+.tech-brief .tb-page-heading h2 { font-size: 16px; }
+.tech-brief .tb-shell > * { min-width: 0; }
+.tech-brief h1, .tech-brief h2, .tech-brief h3 { margin: 0; text-wrap: balance; }
+.tech-brief h1 { font-size: 17px; font-weight: 650; }
+.tech-brief h2 { font-size: 14px; font-weight: 650; }
+.tech-brief h3 { font-size: 14px; font-weight: 650; }
+.tech-brief p { margin: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+.tech-brief a { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.tech-brief a:hover { color: var(--dsw-alias-link, var(--tb-accent)); text-decoration: underline; }
+.tech-brief .tb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tech-brief-entry { display: inline-grid; place-items: center; flex: none; }
+.tech-brief-entry { position: relative; }
+.tech-brief-entry[data-unread]::after { content: ''; position: absolute; inset: 0 0 auto auto; width: 7px; height: 7px;
+  border-radius: 50%; background: #2563eb; box-shadow: 0 0 0 2px var(--dsw-alias-bg-base); }
+.tech-brief button, .tech-brief input:not([type=checkbox]), .tech-brief textarea, .tech-brief select {
+  font: inherit; color: inherit; background: var(--tb-surface);
+  border: 1px solid var(--tb-control-line); border-radius: 7px; min-height: 32px; padding: 4px 11px; }
+.tech-brief button { cursor: pointer; border-width: 0.5px; border-color: var(--tb-button-line); }
+.tech-brief button:hover:not(:disabled) { background: var(--tb-inset); }
+.tech-brief .tb-masthead nav { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.tech-brief .tb-masthead nav button { border-color: transparent; padding-inline: 9px; background: transparent; color: var(--tb-muted); white-space: nowrap; }
+.tech-brief .tb-masthead nav button[aria-current=page] { background: var(--tb-inset); color: inherit; font-weight: 650; }
+.tech-brief button[data-primary] { color: var(--dsw-alias-label-primary-foreground, white);
+  background: var(--dsw-alias-button-primary-fill, var(--tb-accent)); border-color: transparent; }
+.tech-brief button[data-primary="outline"] {
+  color: var(--dsw-alias-label-primary); background: var(--tb-surface); border-color: var(--tb-button-line);
+}
+.tech-brief button[aria-pressed=true] { color: var(--dsw-alias-link, var(--tb-accent)); background: var(--tb-inset); }
+.tech-brief button:disabled { opacity: .55; cursor: default; }
+.tech-brief :focus-visible { outline: 2px solid var(--tb-accent); outline-offset: 2px; }
+/* 卡片、运行记录及对话框共用容器轮廓。 */
+.tech-brief :is(.tb-card, .tb-run, .tb-dialog) {
+  min-width: 0; border: 0.5px solid var(--tb-card-line); border-radius: 12px; background: var(--tb-card-fill);
+}
+.tech-brief .tb-card { padding: 16px; }
+.tech-brief .tb-toolbar { padding-block: 9px; gap: 6px 8px; }
+.tech-brief .tb-toolbar select { max-width: min(100%, 15rem); }
+.tech-brief .tb-toolbar > [data-primary] { margin-inline-start: auto; }
+.tech-brief .tb-stack, .tech-brief .tb-card { display: grid; gap: 10px; }
+.tech-brief .tb-card .tb-row { gap: 6px 8px; }
+.tech-brief .tb-memory-reminder > p { flex: 1 1 15rem; }
+.tech-brief .tb-memory-reminder > .tb-row { margin-inline-start: auto; }
+.tech-brief .tb-memory-reminder .tb-memory-close { min-width: 32px; padding-inline: 6px; font-size: 16px; }
+.tech-brief .tb-day-heading { display: flex; align-items: center; gap: 6px; }
+.tech-brief .tb-day-heading h2 { flex: 1; min-width: 0; }
+.tech-brief .tb-day-heading button { width: 100%; display: flex; align-items: center; gap: 8px;
+  border-color: transparent; background: transparent; font-weight: 650; }
+.tech-brief .tb-day-heading .tb-meta { margin-inline-start: auto; }
+.tech-brief .tb-articles:not([hidden]) { display: grid; gap: 8px; padding-top: 4px; }
+.tech-brief .tb-article { gap: 8px; }
+.tech-brief .tb-article-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; }
+.tech-brief .tb-article h3 { font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.tech-brief .tb-article-actions { padding-top: 3px; gap: 4px; }
+.tech-brief .tb-article-actions button { display: inline-flex; align-items: center; gap: 5px; border-color: transparent; }
+.tech-brief .tb-article-actions button[aria-pressed=true] { border-color: var(--tb-control-line); }
+.tech-brief .tb-article-more { position: relative; }
+.tech-brief .tb-article-more summary { display: grid; place-items: center; width: 34px; height: 32px; list-style: none; border-radius: 7px; }
+.tech-brief .tb-article-more summary::-webkit-details-marker { display: none; }
+.tech-brief .tb-article-more summary:hover, .tech-brief .tb-article-more[open] summary { background: var(--tb-inset); }
+.tech-brief .tb-more-actions { position: absolute; z-index: 1; inset-inline-end: 0; min-width: max-content;
+  padding: 4px; border: 1px solid var(--tb-control-line); border-radius: 8px; background: var(--tb-surface); }
+.tech-brief .tb-more-actions button { border-color: transparent; }
+.tech-brief .tb-reasons { display: grid; gap: 8px; line-height: 1.65; overflow-wrap: anywhere; }
+.tech-brief .tb-reasons strong { display: block; color: var(--tb-muted); font-size: 12px; font-weight: 600; }
+.tech-brief .tb-page-heading { justify-content: space-between; }
+/* 设置项共用说明、操作与分隔线，控件随卡片宽度换行。 */
+.tech-brief .tb-settings-block { gap: 12px; scroll-margin-top: 115px; }
+.tech-brief .tb-settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.tech-brief .tb-settings-copy { flex: 1 1 13rem; min-width: 0; overflow-wrap: anywhere; }
+.tech-brief .tb-settings-copy h4 { margin: 0; font-size: 13px; font-weight: 650; }
+.tech-brief .tb-settings-copy .tb-meta { margin-block-start: 3px; }
+.tech-brief .tb-settings-copy a { text-decoration: underline; }
+.tech-brief .tb-settings-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.tech-brief .tb-settings-controls:empty { display: none; }
+.tech-brief .tb-settings-controls select { max-width: 100%; }
+.tech-brief [aria-labelledby="tb-processing-settings"] :is(select, input[type="time"]) {
+  border-width: 0.5px; border-color: var(--tb-button-line);
+}
+.tech-brief [aria-labelledby="tb-processing-settings"] button:disabled {
+  opacity: 1; color: var(--tb-muted); background: var(--tb-inset);
+}
+.tech-brief .tb-settings-block > .tb-settings-row:not(:first-child),
+.tech-brief .tb-settings-editor,
+.tech-brief .tb-settings-list > li {
+  border-top: 0.5px solid color-mix(in srgb, var(--dsw-alias-label-primary) 22%, var(--tb-card-fill));
+  padding-block-start: 10px;
+}
+.tech-brief .tb-settings-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.tech-brief .tb-settings-list > li { margin: 0; min-width: 0; }
+.tech-brief .tb-settings-list .tb-settings-copy { flex-basis: 9rem; }
+.tech-brief .tb-settings-switch { width: 18px; height: 18px; cursor: pointer; }
+.tech-brief .tb-settings-switch:disabled { cursor: default; }
+.tech-brief .tb-settings-group { display: grid; gap: 8px; }
+.tech-brief .tb-settings-group > h3 { font-size: 13px; color: var(--tb-muted); }
+.tech-brief .tb-status { border-radius: 6px; padding: 2px 7px; background: var(--tb-inset); font-size: 12px; white-space: nowrap; }
+.tech-brief .tb-status[data-state=成功] { color: var(--dsw-alias-state-success-primary, inherit); }
+.tech-brief .tb-status[data-state=部分成功] { color: var(--dsw-alias-state-warn-primary, inherit); }
+.tech-brief .tb-status[data-state=失败] { color: var(--dsw-alias-state-error-primary, inherit); }
+.tech-brief .tb-entry-table button { min-height: 27px; padding: 2px 8px; font-size: 12px; }
+.tech-brief .tb-meta { color: var(--tb-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tech-brief .tb-source { padding: 1px 7px; border-radius: 999px; background: var(--tb-inset); }
+.tech-brief .tb-topic-header { justify-content: space-between; }
+.tech-brief .tb-chevron { display: inline-block; width: 10px; height: 6px; background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.tech-brief [aria-expanded=true] .tb-chevron { transform: rotate(180deg); }
+.tech-brief .tb-icon-button { min-width: 32px; display: inline-grid; place-items: center; border: 0; background: transparent; }
+.tech-brief .tb-run-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: 8px; min-height: 44px; padding: 6px 10px 6px 12px; }
+.tech-brief .tb-run-header .tb-row { gap: 4px 8px; }
+.tech-brief .tb-account-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tech-brief .tb-avatar { display: grid; place-items: center; width: 44px; height: 44px; flex: none;
+  border-radius: 50%; overflow: hidden; background: var(--tb-inset); color: var(--tb-muted); }
+.tech-brief .tb-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.tech-brief .tb-qr { display: grid; gap: 8px; justify-items: start; padding-top: 10px; border-top: 1px solid var(--tb-line); }
+.tech-brief .tb-qr img { padding: 5px; background: white; border-radius: 8px; }
+.tech-brief .tb-pick { flex: none; margin: 0; accent-color: var(--tb-accent); }
+.tech-brief .tb-danger { background: #b42318; border-color: #b42318; color: white; }
+.tech-brief .tb-danger:hover:not(:disabled) { background: #922017; }
+.tech-brief .tb-dialog { width: min(400px, calc(100% - 28px)); max-width: none; padding: 18px; color: inherit; }
+.tech-brief .tb-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.tech-brief .tb-dialog p { margin: 7px 0 15px; color: var(--tb-muted); }
+.tech-brief .tb-dialog-actions { justify-content: flex-end; }
+.tech-brief .tb-run-body { padding: 9px 12px 11px; border-top: 1px solid var(--tb-line); overflow-wrap: anywhere; }
+.tech-brief .tb-topic-editor { display: grid; gap: 12px; border-top: 1px solid var(--tb-line); padding-top: 12px; }
+.tech-brief .tb-topic-editor[hidden], .tech-brief .tb-card[hidden] { display: none; }
+.tech-brief fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+.tech-brief legend { margin-bottom: 5px; padding: 0; font-weight: 600; }
+.tech-brief .tb-entry-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+.tech-brief .tb-entry-table td { padding: 3px 0; }
+.tech-brief .tb-entry-table input { width: 100%; }
+.tech-brief .tb-entry-table td + td { width: 1%; padding-inline-start: 6px; white-space: nowrap; }
+.tech-brief .tb-rss-options { display: grid; gap: 6px; max-height: 45vh; overflow: auto; padding: 4px; }
+.tech-brief .tb-rss-options label, .tech-brief .tb-topic-rss label { overflow-wrap: anywhere; }
+.tech-brief .tb-number { display: inline-flex; align-items: center; gap: 6px; }
+.tech-brief .tb-number input { width: 5em; }
+.tech-brief .tb-advanced { padding: 8px 10px; border-radius: 8px; background: var(--tb-inset); }
+.tech-brief .tb-advanced > .tb-row { margin-top: 8px; }
+.tech-brief .tb-search-keys { container-type: inline-size; }
+.tech-brief .tb-search-key {
+  display: flex; flex-wrap: wrap;
+  align-items: center; gap: 6px 8px; margin-top: 8px;
+}
+.tech-brief .tb-search-key label { flex: 0 0 5.5em; }
+.tech-brief .tb-search-key input { width: clamp(8rem, 28cqi, 15rem); max-width: 100%; }
+.tech-brief .tb-search-key input:read-only { background: var(--tb-inset); color: var(--tb-muted); }
+.tech-brief .tb-search-key button { padding-inline: 6px; white-space: nowrap; }
+.tech-brief .tb-search-key a {
+  color: var(--dsw-alias-link, var(--tb-accent)); text-decoration: underline; white-space: nowrap;
+}
+@container (max-width: 420px) {
+  .tech-brief .tb-search-key label { flex-basis: 100%; }
+}
+.tech-brief .tb-field { display: grid; gap: 5px; min-width: 0; }
+.tech-brief .tb-field textarea { min-height: 66px; resize: vertical; }
+.tech-brief .tb-growing { display: grid; grid-template-columns: minmax(0, 1fr); }
+.tech-brief .tb-growing > * { grid-area: 1 / 1; min-width: 0; width: 100%; padding: 4px 11px;
+  border: 1px solid transparent; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tech-brief .tb-growing > span { visibility: hidden; }
+.tech-brief .tb-growing > textarea { min-height: 90px; border-color: var(--tb-control-line); resize: none; overflow: hidden; }
+.tech-brief .tb-growing textarea::placeholder { color: var(--tb-muted); opacity: 1; }
+.tech-brief .tb-notice { padding: 8px 12px; border: 1px solid var(--tb-line); border-radius: 8px; background: var(--tb-surface); }
+.tech-brief .tb-save-toast { position: fixed; z-index: 1; inset-block-end: 24px; inset-inline-end: 24px;
+  pointer-events: none; }
+.tech-brief .tb-save-toast .tb-notice { box-shadow: 0 4px 16px rgb(0 0 0 / 15%); }
+.tech-brief .tb-empty { padding: 28px 16px; justify-items: center; text-align: center; color: var(--tb-muted); }
+.tech-brief .tb-stack > button { justify-self: start; }
+@media (max-width: 540px) {
+  .tech-brief .tb-masthead { column-gap: 12px; }
+  .tech-brief .tb-masthead nav button { padding-inline: 7px; }
+  .tech-brief .tb-card { padding: 12px; }
+  .tech-brief .tb-toolbar select { max-width: min(100%, 9rem); }
+}
+.tech-brief ul { margin: 0; padding-inline-start: 18px; }
+.tech-brief li + li { margin-top: 5px; }

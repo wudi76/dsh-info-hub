@@ -1,0 +1,11 @@
+node_modules/
+__pycache__/
+/.venv/
+/.env
+/.env.*
+!/.env.example
+/_tmp_*
+/MEMORY.md
+/bili-account.json
+/tech-brief.sqlite*
+/*.tgz

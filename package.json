@@ -1,0 +1,24 @@
+{
+  "name": "dsh-info-hub",
+  "version": "0.1.0",
+  "description": "资讯汇，在 DeepSeek Harness 中收集和推荐你关注的内容",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wudi76/dsh-info-hub.git"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["index.js", "client.js", "client.css", "lib", "cordis.patch.yml"],
+  "engines": { "node": ">=22.13.0" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": { "platform": "web", "inject": ["@deepseek-ai/dsh-client-runtime"] }
+  },
+  "scripts": {
+    "check": "node --check index.js && node --check client.js && node --check lib/sources.js && node --check lib/search.js && node --check lib/agent.js && node --check lib/collector.js && node --check lib/store.js && node --check lib/memory.js"
+  }
+}
