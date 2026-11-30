@@ -9,7 +9,6 @@
         sessionPersistence: true
         sessionProjections: true
         systemPrompt: true
-        tools: true
       config:
         # DSH 合并配置时会跨组按 ID 定位条目，避免与宿主条目重名。
         - id: tech-brief-session-projections
@@ -21,10 +20,6 @@
             includeRuntimeContext: false
         - id: tech-brief-agents
           name: "@deepseek-ai/dsh-agent"
-        - id: tech-brief-tools
-          name: "@deepseek-ai/dsh-tools"
-        - id: tech-brief-tool-executor
-          name: "@deepseek-ai/dsh-tool-executor-native"
         - id: tech-brief-agent-loop
           name: "@deepseek-ai/dsh-agent-loop"
     - id: tech-brief
