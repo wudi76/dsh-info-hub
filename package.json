@@ -1,6 +1,7 @@
 {
   "name": "dsh-info-hub",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "资讯汇，在 DeepSeek Harness 中收集和推荐你关注的内容",
   "repository": {
     "type": "git",
