@@ -77,6 +77,7 @@ window.__ModuleLoader__.load({
       const [runs, setRuns] = useState([])
       const [edit, setEdit] = useState(null)
       const [rssSubscriptions, setRssSubscriptions] = useState(null)
+      const [rssSettingsOpen, setRssSettingsOpen] = useState(true)
       const [rssDraft, setRssDraft] = useState(null)
       const [rssError, setRssError] = useState('')
       const [rssSelection, setRssSelection] = useState([])
@@ -754,30 +755,7 @@ window.__ModuleLoader__.load({
                   h('p', null, run.ok ? run.summary : '整理失败 · ' + run.summary))))
                 : h('p', { className: 'tb-meta', role: 'status' }, '还没有整理过记忆。'))))
 
-      const rssSettings = () => h('section', { className: 'tb-card tb-settings-block', 'aria-label': 'RSS / Atom 订阅' },
-          settingsRow(h('div', null,
-            h('h3', null, 'RSS / Atom 订阅'),
-            h('p', { className: 'tb-meta' }, '可从 ',
-              h('a', { href: 'https://wechat2rss.xlab.app/list/all', target: '_blank', rel: 'noopener noreferrer' },
-                'Wechat2RSS 公众号目录'),
-              '复制公众号名称的链接地址。')),
-            rssSubscriptions && button('添加订阅', () => {
-              setRssError('')
-              setRssDraft({ name: '', url: '' })
-            }, { disabled: busy })),
-          rssSubscriptions === null && h('p', { className: 'tb-meta' }, '正在加载 RSS 订阅…'),
-          rssSubscriptions?.length > 0 && h('ul', { className: 'tb-settings-list' },
-            rssSubscriptions.map((subscription) => h('li', { key: subscription.id }, settingsRow(
-              h('span', { title: subscription.url }, subscription.name),
-              button('编辑', () => {
-                setRssError('')
-                setRssDraft(subscription)
-              }, { disabled: busy, 'aria-label': '编辑 RSS 订阅 ' + subscription.name }),
-              button('删除', () => {
-                setDeleteError('')
-                setConfirmation({ page: 'rss', ids: [subscription.id], title: subscription.name })
-              }, { disabled: busy, 'aria-label': '删除 RSS 订阅 ' + subscription.name }))))),
-          rssDraft && h('form', { className: 'tb-stack tb-settings-editor', key: rssDraft.id || 'new-rss', onSubmit: (event) => {
+      const rssEditor = () => h('form', { className: 'tb-rss-editor', onSubmit: (event) => {
             event.preventDefault()
             setRssError('')
             perform(async () => {
@@ -791,17 +769,46 @@ window.__ModuleLoader__.load({
           [['name', '订阅名称'], ['url', 'RSS / Atom 地址']].map(([key, label]) =>
             h('label', { className: 'tb-field', key }, label,
               h('input', { value: rssDraft[key], required: true, type: key === 'url' ? 'url' : 'text',
-                maxLength: key === 'name' ? 100 : undefined, disabled: busy,
+                maxLength: key === 'name' ? 100 : undefined, autoFocus: key === 'name', disabled: busy,
                 'aria-describedby': rssError ? 'tb-rss-error' : undefined,
                 onChange: (event) => {
                   const value = event.target.value
                   setRssDraft((current) => ({ ...current, [key]: value }))
                   setRssError('')
                 } }))),
-          rssError && h('p', { id: 'tb-rss-error', role: 'alert' }, rssError),
-          h('div', { className: 'tb-row' },
-            h('button', { type: 'submit', disabled: busy, 'data-primary': true }, '保存订阅'),
-            button('取消', () => setRssDraft(null), { disabled: busy }))))
+          h('div', { className: 'tb-settings-controls' },
+            h('button', { type: 'submit', disabled: busy, 'data-primary': 'outline' }, '保存订阅'),
+            button('取消', () => setRssDraft(null), { disabled: busy })),
+          rssError && h('p', { id: 'tb-rss-error', role: 'alert' }, rssError))
+
+      const rssSettings = () => h('section', { className: 'tb-card tb-settings-block', 'aria-label': 'RSS / Atom 订阅' },
+          settingsRow(h('h3', null, 'RSS / Atom 订阅'),
+            rssSubscriptions && button('添加订阅', () => {
+              setRssSettingsOpen(true)
+              setRssError('')
+              setRssDraft({ name: '', url: '' })
+            }, { disabled: busy }),
+            button(rssSettingsOpen ? '收起订阅' : '展开订阅', () => setRssSettingsOpen(!rssSettingsOpen),
+              { 'aria-expanded': rssSettingsOpen, 'aria-controls': 'tb-rss-subscriptions' })),
+          h('div', { id: 'tb-rss-subscriptions', hidden: !rssSettingsOpen },
+            h('p', { className: 'tb-meta' }, '可从 ',
+              h('a', { href: 'https://wechat2rss.xlab.app/list/all', target: '_blank', rel: 'noopener noreferrer' },
+                'Wechat2RSS 公众号目录'),
+              '复制公众号名称的链接地址。'),
+            rssSubscriptions === null ? h('p', { className: 'tb-meta', role: 'status' }, '正在加载 RSS 订阅…')
+              : h('ul', { className: 'tb-settings-list' },
+                rssSubscriptions.map((subscription) => h('li', { key: subscription.id },
+                  rssDraft?.id === subscription.id ? rssEditor() : settingsRow(
+                    h('span', { title: subscription.url }, subscription.name),
+                    button('编辑', () => {
+                      setRssError('')
+                      setRssDraft(subscription)
+                    }, { disabled: busy, 'aria-label': '编辑 RSS 订阅 ' + subscription.name }),
+                    button('删除', () => {
+                      setDeleteError('')
+                      setConfirmation({ page: 'rss', ids: [subscription.id], title: subscription.name })
+                    }, { disabled: busy, 'aria-label': '删除 RSS 订阅 ' + subscription.name })))),
+                rssDraft && !rssDraft.id && h('li', { key: 'new-rss' }, rssEditor()))))
 
       const biliAccount = () => h('section', { id: 'tb-bili-settings', className: 'tb-card tb-settings-block', 'aria-label': 'B 站登录' },
         settingsRow(

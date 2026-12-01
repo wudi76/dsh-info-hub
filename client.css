@@ -107,7 +107,6 @@
   opacity: 1; color: var(--tb-muted); background: var(--tb-inset);
 }
 .tech-brief .tb-settings-block > .tb-settings-row:not(:first-child),
-.tech-brief .tb-settings-editor,
 .tech-brief .tb-settings-list > li {
   border-top: 0.5px solid color-mix(in srgb, var(--dsw-alias-label-primary) 22%, var(--tb-card-fill));
   padding-block-start: 10px;
@@ -115,6 +114,11 @@
 .tech-brief .tb-settings-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .tech-brief .tb-settings-list > li { margin: 0; min-width: 0; }
 .tech-brief .tb-settings-list .tb-settings-copy { flex-basis: 9rem; }
+.tech-brief #tb-rss-subscriptions > .tb-meta { margin-block-end: 10px; }
+.tech-brief .tb-rss-editor { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.tech-brief .tb-rss-editor .tb-field { flex: 1 1 9rem; }
+.tech-brief .tb-rss-editor .tb-field:nth-child(2) { flex: 2 1 15rem; }
+.tech-brief .tb-rss-editor [role=alert] { flex-basis: 100%; }
 .tech-brief .tb-settings-switch { width: 18px; height: 18px; cursor: pointer; }
 .tech-brief .tb-settings-switch:disabled { cursor: default; }
 .tech-brief .tb-settings-group { display: grid; gap: 8px; }
