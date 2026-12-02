@@ -265,15 +265,18 @@ export function apply(ctx) {
         return { unread: store.unread(), active: active?.id, pending: queued.size, account, biliEnabled,
           scheduleEnabled: store.setting('scheduleEnabled') === '1', scheduleTime: store.setting('scheduleTime'),
           memory: { ...memory.status(), running: Boolean(tidying), queued: manualTidy },
-          issue: queueError || (modelIssue ? modelIssue.error : '') }
+          issue: queueError, modelIssueRun: modelIssue?.id }
       }
       if (path === '/articles') {
         const before = url.searchParams.get('before')?.split(',')
         if (before && (before.length !== 4 || !before.every((value) => /^\d+$/.test(value) && Number.isSafeInteger(Number(value))))) {
           throw fail('资讯游标无效')
         }
+        const feedback = url.searchParams.get('feedback') || ''
+        if (!['', '1', '-1'].includes(feedback)) throw fail('反馈筛选无效')
         const articles = store.list({ topic: url.searchParams.get('topic'), origin: url.searchParams.get('origin'),
           favorite: url.searchParams.get('favorite') === '1',
+          feedback: feedback ? Number(feedback) : undefined,
           before: before?.map(Number) })
         const last = articles.at(-1)
         return { articles, through: store.newestId(),

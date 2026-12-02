@@ -114,7 +114,8 @@
 .tech-brief .tb-settings-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .tech-brief .tb-settings-list > li { margin: 0; min-width: 0; }
 .tech-brief .tb-settings-list .tb-settings-copy { flex-basis: 9rem; }
-.tech-brief #tb-rss-subscriptions > .tb-meta { margin-block-end: 10px; }
+.tech-brief .tb-rss-subscriptions > .tb-meta { margin-block-end: 10px; }
+.tech-brief .tb-rss-subscriptions > .tb-settings-list > li:first-child { border-top: 0; padding-block-start: 0; }
 .tech-brief .tb-rss-editor { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .tech-brief .tb-rss-editor .tb-field { flex: 1 1 9rem; }
 .tech-brief .tb-rss-editor .tb-field:nth-child(2) { flex: 2 1 15rem; }

@@ -72,12 +72,12 @@ window.__ModuleLoader__.load({
       const [topicId, setTopicId] = useState('')
       const [origin, setOrigin] = useState('')
       const [favorite, setFavorite] = useState(false)
+      const [feedbackFilter, setFeedbackFilter] = useState('')
       const [articles, setArticles] = useState([])
       const [next, setNext] = useState('')
       const [runs, setRuns] = useState([])
       const [edit, setEdit] = useState(null)
       const [rssSubscriptions, setRssSubscriptions] = useState(null)
-      const [rssSettingsOpen, setRssSettingsOpen] = useState(true)
       const [rssDraft, setRssDraft] = useState(null)
       const [rssError, setRssError] = useState('')
       const [rssSelection, setRssSelection] = useState([])
@@ -109,6 +109,7 @@ window.__ModuleLoader__.load({
       const [deleteError, setDeleteError] = useState('')
       const dialog = useRef(null)
       const rssDialog = useRef(null)
+      const rssDetails = useRef(null)
       const articleRequest = useRef(0)
 
       useEffect(() => {
@@ -205,6 +206,7 @@ window.__ModuleLoader__.load({
         perform(async () => {
           const feedback = await request('/articles/feedback', { id: article.id, ...change })
           setArticles((items) => items.map((item) => item.id === article.id ? { ...item, feedback } : item))
+          if (feedbackFilter && String(feedback?.value) !== feedbackFilter) setRevision((value) => value + 1)
           if (Object.hasOwn(change, 'reason')) setMessage('反馈原因已保存')
         })
       }
@@ -250,7 +252,7 @@ window.__ModuleLoader__.load({
         return () => { alive = false }
       }, [page])
 
-      const search = new URLSearchParams({ topic: topicId, origin, favorite: favorite ? '1' : '0' }).toString()
+      const search = new URLSearchParams({ topic: topicId, origin, favorite: favorite ? '1' : '0', feedback: feedbackFilter }).toString()
       useEffect(() => {
         let alive = true
         if (page === 'list') {
@@ -335,7 +337,7 @@ window.__ModuleLoader__.load({
         return () => { cancelled = true; clearTimeout(timer) }
       }, [page, login])
 
-      function run(id) {
+      function runTopic(id) {
         perform(async () => {
           await request('/run', { id })
           setRevision((value) => value + 1)
@@ -395,8 +397,10 @@ window.__ModuleLoader__.load({
           h('option', { value: '' }, '全部关注'), topics.map((topic) => h('option', { key: topic.id, value: topic.id }, topic.name))),
         h('select', { value: origin, 'aria-label': '资讯来源', onChange: (event) => setOrigin(event.target.value) },
           h('option', { value: '' }, '全部来源'), Object.entries(sourceNames).map(([id, name]) => h('option', { key: id, value: id }, name))),
+        h('select', { value: feedbackFilter, 'aria-label': '反馈筛选', onChange: (event) => setFeedbackFilter(event.target.value) },
+          h('option', { value: '' }, '全部反馈'), h('option', { value: '1' }, '喜欢'), h('option', { value: '-1' }, '不喜欢')),
         button(h('span', { className: 'tb-icon-label' }, icon('star'), '收藏'), () => setFavorite(!favorite), { 'aria-pressed': favorite }),
-        button('查找资讯', () => run(topicId), { 'data-primary': 'outline', disabled: busy ||
+        button('查找资讯', () => runTopic(topicId), { 'data-primary': 'outline', disabled: busy ||
           !(topicId ? topics.some((topic) => topic.id === topicId) : topics.some((topic) => topic.enabled)),
           title: topicId ? '查找当前关注的资讯' : '为所有参与定时查找的关注查找资讯' }))
 
@@ -404,16 +408,17 @@ window.__ModuleLoader__.load({
         page === 'list' && selectionTools(),
         !articles.length && h('div', { className: 'tb-card tb-empty' },
           h('p', { role: 'status' }, loading ? '正在加载资讯…' : topics.length
-            ? topicId || origin || favorite ? '没有符合当前筛选条件的资讯。' : '还没有推荐资讯。可在「关注」中点击「查找资讯」。'
+            ? topicId || origin || favorite || feedbackFilter ? '没有符合当前筛选条件的资讯。' : '还没有推荐资讯。可在「关注」中点击「查找资讯」。'
             : '先添加一条关注，告诉资讯汇你想了解什么。'),
           !loading && !topics.length && button('添加关注', () => {
             openEditor()
             setPage('topics')
           }, { 'data-primary': true }),
-          !loading && Boolean(topicId || origin || favorite) && button('清除筛选', () => {
+          !loading && Boolean(topicId || origin || favorite || feedbackFilter) && button('清除筛选', () => {
             setTopicId('')
             setOrigin('')
             setFavorite(false)
+            setFeedbackFilter('')
           })),
         Array.from(grouped, ([label, items], index) => {
           const open = dayOpen[label] ?? index === 0
@@ -599,7 +604,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'tb-row' }, pick(topic.id, topic.name),
               h('h3', null, topic.name)),
             h('div', { className: 'tb-row' },
-              button('查找资讯', () => run(topic.id), { disabled: busy }),
+              button('查找资讯', () => runTopic(topic.id), { disabled: busy }),
               button(edit?.id === topic.id && editorOpen ? '收起编辑' : '编辑', () => {
                 if (edit?.id === topic.id) setEditorOpen(!editorOpen)
                 else openEditor(topic)
@@ -626,6 +631,16 @@ window.__ModuleLoader__.load({
           const count = run.sources.reduce((total, source) => total + (source.accepted ?? 0), 0)
           const elapsed = run.finished >= run.started ? Math.round((run.finished - run.started) / 1000) : null
           const duration = elapsed === null ? '' : elapsed < 60 ? elapsed + ' 秒' : Math.floor(elapsed / 60) + ' 分 ' + (elapsed % 60) + ' 秒'
+          const seconds = (ms) => (ms / 1000).toFixed(1) + ' 秒'
+          const modelConnection = run.failureKind === 'model-connection' ||
+            (run.action === 'model' && /proxy[- ]?reset|ECONNRESET|ECONNREFUSED|circuit open/i.test(run.error ?? ''))
+          const failureHint = modelConnection
+            ? '模型连接中断。请确认模型服务或本地中转已启动，再重试。' +
+              (run.agent?.discoveryCount === 0 ? '本轮尚未请求资讯来源。' : '')
+            : run.failureKind === 'sources' ? '本轮查询的来源均失败，可展开下方来源查看原因。'
+              : run.status === '超时' ? '查找超过时间上限。可重试，或缩小关注范围。'
+                : run.action === 'model' ? 'Agent 执行失败，可检查模型设置和下方错误详情。' : ''
+          const currentTopic = topics.find((topic) => topic.id === run.topicId)
           return h('article', { key: run.id, className: 'tb-run' },
             h('header', { className: 'tb-run-header' },
               pick(run.id, heading),
@@ -638,8 +653,27 @@ window.__ModuleLoader__.load({
                   () => setOpenRuns((ids) => open ? ids.filter((id) => id !== run.id) : [...ids, run.id]),
                   { className: 'tb-icon-button', 'aria-expanded': open, 'aria-controls': 'tb-run-' + run.id,
                     'aria-label': (open ? '收起查找记录：' : '展开查找记录：') + heading }))),
-            h('div', { id: 'tb-run-' + run.id, className: 'tb-run-body', hidden: !open },
-              run.error && h('p', null, run.error),
+            h('div', { id: 'tb-run-' + run.id, className: 'tb-run-body', hidden: !open }, open && h('div', { className: 'tb-stack' },
+              failureHint && h('p', null, failureHint),
+              run.error && (failureHint ? h('details', null, h('summary', null, '错误详情'), h('p', null, run.error)) : h('p', null, run.error)),
+              (modelConnection || run.action === 'model' ||
+                (currentTopic && (count > 0 || ['失败', '超时', '部分成功'].includes(run.status)))) && h('div', { className: 'tb-row' },
+                (modelConnection || run.action === 'model') && button('查看模型设置', () => {
+                  setPage('settings')
+                  requestAnimationFrame(() => document.getElementById('tb-model-settings')?.scrollIntoView({ block: 'start' }))
+                }),
+                currentTopic && ['失败', '超时', '部分成功'].includes(run.status) &&
+                  button('重试查找', () => runTopic(currentTopic.id), { disabled: busy || status.active === currentTopic.id }),
+                currentTopic && count > 0 && button('回看该关注的资讯', () => {
+                  setTopicId(currentTopic.id)
+                  setOrigin('')
+                  setFavorite(false)
+                  setFeedbackFilter('')
+                  setPage('list')
+                })),
+              run.timing && h('p', { className: 'tb-meta' },
+                'Agent 非工具耗时 ' + seconds(run.timing.agentWaitMs) + ' · 工具执行 ' + seconds(run.timing.toolWallMs) +
+                '。前者包括等待模型和宿主处理，工具重叠时间只计一次。下方是各来源已结束请求的累计耗时。'),
               account === 'disconnected' && [run.error, ...run.sources.map((source) => source.error)]
                 .some((error) => /B 站.*登录|扫码登录/.test(error ?? '')) &&
                 button('前往 B 站登录设置', () => {
@@ -680,12 +714,15 @@ window.__ModuleLoader__.load({
                   source.attempted && !source.succeeded && !source.error && h('p', null, '查询未完成'),
                   source.deliveryComplete === false && h('p', null, '本次未取完新增内容，下次继续。'),
                   source.error && h('p', null, source.error),
+                  (source.discoveryMs !== undefined || source.readingMs !== undefined) && h('p', { className: 'tb-meta' },
+                    [source.discoveryMs !== undefined && '来源查询 ' + seconds(source.discoveryMs),
+                      source.readingMs !== undefined && '材料读取 ' + seconds(source.readingMs)].filter(Boolean).join(' · ')),
                   readingCount !== undefined && source.attempted !== false && h('details', null,
                     h('summary', null, source.reading ? '阅读详情' : '分析详情'),
                     h('p', null, (source.reading ? '调用阅读工具 ' : '分析 ') + readingCount + ' 条候选'),
                     ...types.map(([type, count]) => h('p', { key: 'type-' + type }, type + ' · ' + count)),
                     ...failures.map(([reason, count]) => h('p', { key: 'failure-' + reason }, reason + ' · ' + count))))
-              }))))
+              })))))
         }),
         moreRuns && runs.length > 0 && button('加载更早记录', () => perform(async () => {
           const result = await request('/runs?before=' + runs.at(-1).id)
@@ -784,13 +821,12 @@ window.__ModuleLoader__.load({
       const rssSettings = () => h('section', { className: 'tb-card tb-settings-block', 'aria-label': 'RSS / Atom 订阅' },
           settingsRow(h('h3', null, 'RSS / Atom 订阅'),
             rssSubscriptions && button('添加订阅', () => {
-              setRssSettingsOpen(true)
+              if (rssDetails.current) rssDetails.current.open = true
               setRssError('')
               setRssDraft({ name: '', url: '' })
-            }, { disabled: busy }),
-            button(rssSettingsOpen ? '收起订阅' : '展开订阅', () => setRssSettingsOpen(!rssSettingsOpen),
-              { 'aria-expanded': rssSettingsOpen, 'aria-controls': 'tb-rss-subscriptions' })),
-          h('div', { id: 'tb-rss-subscriptions', hidden: !rssSettingsOpen },
+            }, { disabled: busy })),
+          h('details', { className: 'tb-advanced tb-rss-subscriptions', ref: rssDetails },
+            h('summary', null, '订阅列表'),
             h('p', { className: 'tb-meta' }, '可从 ',
               h('a', { href: 'https://wechat2rss.xlab.app/list/all', target: '_blank', rel: 'noopener noreferrer' },
                 'Wechat2RSS 公众号目录'),
@@ -917,7 +953,7 @@ window.__ModuleLoader__.load({
               h('button', { type: 'submit', disabled: busy || !scheduleTimeDraft || scheduleTimeDraft === status.scheduleTime },
                 '保存时间'))))
 
-      const modelSettings = () => h('section', { className: 'tb-card tb-settings-block', 'aria-label': 'Agent 模型' },
+      const modelSettings = () => h('section', { id: 'tb-model-settings', className: 'tb-card tb-settings-block', 'aria-label': 'Agent 模型' },
         settingsRow(h('h3', null, h('label', { htmlFor: 'tb-collection-model' }, 'Agent 模型')),
           h('select', { id: 'tb-collection-model', value: model.selected, onChange: (event) => {
           const selected = event.target.value
@@ -955,6 +991,12 @@ window.__ModuleLoader__.load({
           page === 'list' && articleToolbar),
         message && h('p', { role: 'status', className: 'tb-notice' }, message),
         status.issue && h('p', { role: 'alert', className: 'tb-notice' }, status.issue),
+        status.modelIssueRun && page !== 'runs' && h('div', { className: 'tb-notice tb-row' },
+          h('p', { role: 'status' }, '有关注查找失败，可查看原因并重试。'),
+          button('查看查找记录', () => {
+            setOpenRuns((ids) => ids.includes(status.modelIssueRun) ? ids : [...ids, status.modelIssueRun])
+            setPage('runs')
+          })),
         status.biliEnabled && status.account === 'disconnected' &&
           h('p', { className: 'tb-notice' }, 'B 站需要重新登录。 ', button('打开设置', () => setPage('settings'))),
         memoryLines > 200 && memoryLines !== ignoredMemoryLines && memoryLines !== closedMemoryLines &&
