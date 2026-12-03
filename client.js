@@ -108,6 +108,7 @@ window.__ModuleLoader__.load({
       const [confirmation, setConfirmation] = useState(null)
       const [deleteError, setDeleteError] = useState('')
       const dialog = useRef(null)
+      const collectionPromptDialog = useRef(null)
       const rssDialog = useRef(null)
       const rssDetails = useRef(null)
       const articleRequest = useRef(0)
@@ -657,20 +658,13 @@ window.__ModuleLoader__.load({
               failureHint && h('p', null, failureHint),
               run.error && (failureHint ? h('details', null, h('summary', null, '错误详情'), h('p', null, run.error)) : h('p', null, run.error)),
               (modelConnection || run.action === 'model' ||
-                (currentTopic && (count > 0 || ['失败', '超时', '部分成功'].includes(run.status)))) && h('div', { className: 'tb-row' },
+                (currentTopic && ['失败', '超时', '部分成功'].includes(run.status))) && h('div', { className: 'tb-row' },
                 (modelConnection || run.action === 'model') && button('查看模型设置', () => {
                   setPage('settings')
                   requestAnimationFrame(() => document.getElementById('tb-model-settings')?.scrollIntoView({ block: 'start' }))
                 }),
                 currentTopic && ['失败', '超时', '部分成功'].includes(run.status) &&
-                  button('重试查找', () => runTopic(currentTopic.id), { disabled: busy || status.active === currentTopic.id }),
-                currentTopic && count > 0 && button('回看该关注的资讯', () => {
-                  setTopicId(currentTopic.id)
-                  setOrigin('')
-                  setFavorite(false)
-                  setFeedbackFilter('')
-                  setPage('list')
-                })),
+                  button('重试查找', () => runTopic(currentTopic.id), { disabled: busy || status.active === currentTopic.id })),
               run.timing && h('p', { className: 'tb-meta' },
                 'Agent 非工具耗时 ' + seconds(run.timing.agentWaitMs) + ' · 工具执行 ' + seconds(run.timing.toolWallMs) +
                 '。前者包括等待模型和宿主处理，工具重叠时间只计一次。下方是各来源已结束请求的累计耗时。'),
@@ -773,9 +767,18 @@ window.__ModuleLoader__.load({
       const settingsRow = (description, ...controls) => h('div', { className: 'tb-settings-row' },
         h('div', { className: 'tb-settings-copy' }, description),
         h('div', { className: 'tb-settings-controls' }, ...controls))
-      const memorySettings = () => h('section', { className: 'tb-card tb-settings-block', 'aria-labelledby': 'tb-memory-title' },
+      const memorySettings = () => h('section', { className: 'tb-card tb-settings-block', 'aria-labelledby': 'tb-strategy-memory-title' },
+          h('h3', { id: 'tb-strategy-memory-title' }, '搜索策略与记忆'),
           settingsRow(h('div', null,
-            h('h3', { id: 'tb-memory-title' }, '记忆'),
+            h('h4', null, '搜索策略'),
+            h('p', { id: 'tb-collection-prompt-help', className: 'tb-meta' },
+              '在文件夹中找到 ', h('code', null, 'COLLECTION_PROMPT.md'), '，用编辑器修改。保存后下次查找生效。')),
+            button('打开搜索策略文件夹', () => perform(() => request('/collection-prompt/open', {})),
+              { disabled: busy, 'aria-describedby': 'tb-collection-prompt-help' }),
+            button('恢复默认', () => collectionPromptDialog.current.showModal(),
+              { disabled: busy, 'aria-label': '恢复默认搜索策略' })),
+          settingsRow(h('div', null,
+            h('h4', null, '记忆'),
             h('p', { id: 'tb-memory-file-help', className: 'tb-meta' }, '查找和推荐内容时会参考 ', h('code', null, 'MEMORY.md'), ' 中的偏好和经验，可用编辑器修改。')),
             button('打开记忆文件夹', () => perform(() => request('/memory/open', {})),
               { disabled: busy, 'aria-describedby': 'tb-memory-file-help' })),
@@ -1044,6 +1047,19 @@ window.__ModuleLoader__.load({
                 setEdit((current) => ({ ...current, rssIds: ids }))
                 rssDialog.current.close()
               }, { disabled: !rssSubscriptions?.length, 'data-primary': true })))),
+        h('dialog', { ref: collectionPromptDialog, className: 'tb-dialog', 'aria-labelledby': 'tb-prompt-reset-title',
+          'aria-describedby': 'tb-prompt-reset-description' },
+          h('h2', { id: 'tb-prompt-reset-title' }, '恢复默认搜索策略'),
+          h('p', { id: 'tb-prompt-reset-description' }, '自定义搜索策略文件将被移除。下次查找会使用插件内置的策略。'),
+          h('div', { className: 'tb-row tb-dialog-actions' },
+            button('取消', () => collectionPromptDialog.current.close(), { autoFocus: true }),
+            button('确认恢复', () => {
+              collectionPromptDialog.current.close()
+              perform(async () => {
+                await request('/collection-prompt/reset', {})
+                setMessage('已恢复默认搜索策略，下次查找生效。')
+              })
+            }, { className: 'tb-danger' }))),
         h('dialog', { ref: dialog, className: 'tb-dialog', 'aria-labelledby': 'tb-delete-title', 'aria-describedby': 'tb-delete-description',
           onCancel: (event) => { if (busy) event.preventDefault() }, onClose: () => setConfirmation(null) },
           confirmation && h('div', null,

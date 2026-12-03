@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { runAgent } from './lib/agent.js'
 import { collect } from './lib/collector.js'
 import { createMemory } from './lib/memory.js'
+import { revealLocalFile } from './lib/local-file.js'
 import { createSources, webUrl } from './lib/sources.js'
 import { openStore } from './lib/store.js'
 import { createWebSearch, searchProviders, searchZhihu } from './lib/search.js'
@@ -16,6 +17,8 @@ export const inject = ['webServer', 'agents', 'agentDefaultModel']
 
 const API = '/api/tech-brief'
 const clientStyles = new URL('./client.css', import.meta.url)
+const collectionRole = readFileSync(new URL('./lib/collection-role.md', import.meta.url), 'utf8')
+const defaultCollectionPrompt = readFileSync(new URL('./lib/collection-prompt.md', import.meta.url), 'utf8')
 const HOUR = 3600000
 const DEFAULT_SCHEDULE_TIME = '01:00'
 const fail = (message, status = 400) => Object.assign(new Error(message), { status })
@@ -86,6 +89,7 @@ export function apply(ctx) {
   const homePath = ctx.get?.('dshHomePath')
   const home = (typeof homePath === 'function' && homePath()) || process.env.DSH_HOME || join(homedir(), '.dsh')
   const root = typeof homePath === 'function' ? homePath('tech-brief') : join(home, 'tech-brief')
+  const collectionPromptFile = join(root, 'COLLECTION_PROMPT.md')
   const sessionRoot = join(root, 'agent-sessions')
   let nextSessionCleanup = 0
 
@@ -132,6 +136,13 @@ export function apply(ctx) {
   let manualTidy = false
   let queueError = ''
   let account = existsSync(join(root, 'bili-account.json')) ? 'unknown' : 'disconnected'
+
+  function readCollectionPrompt() {
+    try { return readFileSync(collectionPromptFile, 'utf8') } catch (error) {
+      if (error.code === 'ENOENT') return defaultCollectionPrompt
+      throw new Error('读取搜索策略文件失败：' + error.message, { cause: error })
+    }
+  }
   let biliProfile
   const searchKeys = () => JSON.parse(store.setting('webSearchKeys') || '{}')
   function searchSettings() {
@@ -189,6 +200,7 @@ export function apply(ctx) {
         const nextRun = automated ? nextScheduledRun(store.setting('scheduleTime'), start) : undefined
         try {
           memory.flushExperiences()
+          const collectionPrompt = readCollectionPrompt()
           const model = store.setting('model')
           const keys = topic.web || topic.zhihu ? searchKeys() : {}
           const rssSubscriptions = topic.rss ? store.rssSubscriptions().filter(({ id }) => topic.rssIds.includes(id)) : []
@@ -200,7 +212,7 @@ export function apply(ctx) {
             zhihuSearch: topic.zhihu
               ? (keyword, signal) => searchZhihu(keys.zhihu, keyword, signal) : undefined,
             runAgent: (prompt, tools, callTool) => runAgent(ctx, model, prompt, tools, callTool, controller.signal,
-              { memory: memory.read() }),
+              { collectionRole, collectionPrompt, memory: memory.read() }),
           })
           controller.signal.throwIfAborted()
           if (info.sources.some((source) => source.action === 'bili')) account = 'disconnected'
@@ -285,6 +297,17 @@ export function apply(ctx) {
     }
     if (req.method !== 'POST') throw fail('接口不存在', 404)
     const data = await body(req)
+    if (path === '/collection-prompt/open') {
+      try { writeFileSync(collectionPromptFile, defaultCollectionPrompt, { flag: 'wx' }) } catch (error) {
+        if (error.code !== 'EEXIST') throw error
+      }
+      await revealLocalFile(collectionPromptFile)
+      return { opened: true }
+    }
+    if (path === '/collection-prompt/reset') {
+      rmSync(collectionPromptFile, { force: true })
+      return { restored: true }
+    }
     if (path === '/memory/open') {
       await memory.open()
       return { opened: true }
